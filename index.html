@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Refill Wellness</title>
+    <meta name="theme-color" content="#0D1B2A">
+    <meta name="description" content="A wellness app for healthcare workers.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Refill">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%230D1B2A' rx='100'/><circle cx='256' cy='230' r='120' fill='none' stroke='%23F4845F' stroke-width='28'/><circle cx='256' cy='230' r='60' fill='%23F4845F' opacity='0.4'/><text x='256' y='420' text-anchor='middle' fill='%23FAF3E0' font-size='80' font-family='sans-serif' font-weight='bold'>R</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0D1B2A; --accent:#F4845F; --cream:#FAF3E0; --sage:#8DB5A0; --card:#1A2E42; }
+        * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0; }
+        body { font-family:'Nunito',sans-serif; background:radial-gradient(ellipse at center,#112233 0%,#0D1B2A 70%); color:var(--cream); height:100vh; overflow:hidden; }
+        .screen { display:none; flex-direction:column; padding:36px 24px 110px; height:100vh; overflow-y:auto; }
+        .screen.active { display:flex; }
+        h2 { font-weight:300; font-size:26px; margin-bottom:8px; line-height:1.3; }
+        .brand { color:var(--accent); font-weight:600; font-size:28px; margin-bottom:28px; letter-spacing:1px; }
+        .sub { opacity:0.7; font-size:15px; margin-bottom:28px; line-height:1.5; }
+        .card { background:var(--card); border-radius:16px; padding:20px; margin-bottom:14px; border-left:4px solid var(--accent); cursor:pointer; transition:all 0.25s; }
+        .card h3 { font-size:17px; margin-bottom:6px; font-weight:600; }
+        .card p { font-size:13px; opacity:0.75; margin:0; }
+        .card.selected { box-shadow:0 0 18px rgba(244,132,95,0.5); background:#1f3650; }
+        .btn { background:var(--accent); color:white; width:100%; padding:16px; border-radius:28px; font-size:16px; font-weight:600; font-family:'Nunito',sans-serif; border:none; cursor:pointer; margin-top:12px; box-shadow:0 4px 20px rgba(244,132,95,0.35); transition:opacity 0.2s; }
+        .btn:active { opacity:0.85; }
+        .btn-ghost { background:transparent; border:2px solid var(--accent); color:var(--accent); width:100%; padding:15px; border-radius:28px; font-size:16px; font-weight:600; font-family:'Nunito',sans-serif; cursor:pointer; margin-top:10px; }
+        .breath-wrap { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+        .breath-sm { width:160px; height:160px; border:3px solid var(--accent); border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 0 24px rgba(244,132,95,0.35); animation:breathe 10s ease-in-out; text-align:center; font-size:14px; opacity:0.9; padding:20px; line-height:1.6; }
+        .breath-countdown { font-size:36px; font-weight:600; color:var(--accent); line-height:1; }
+        .breath-label { font-size:12px; opacity:0.65; margin-top:4px; }
+        @keyframes breathe { 0% { transform:scale(1); box-shadow:0 0 20px rgba(244,132,95,0.3); } 50% { transform:scale(1.35); box-shadow:0 0 40px rgba(244,132,95,0.6); } 100% { transform:scale(1); box-shadow:0 0 20px rgba(244,132,95,0.3); } }
+        .mood-row { display:flex; gap:6px; margin:18px 0 20px; }
+        .mood-card { flex:1; background:var(--card); border-radius:12px; padding:10px 2px; text-align:center; font-size:22px; border:2px solid transparent; cursor:pointer; transition:0.2s; }
+        .mood-card.selected { border-color:var(--accent); box-shadow:0 0 12px rgba(244,132,95,0.4); }
+        .mood-card span { font-size:9px; display:block; margin-top:4px; opacity:0.85; }
+        textarea { width:100%; background:var(--card); border:none; border-radius:14px; padding:14px; color:var(--cream); font-family:'Nunito',sans-serif; font-size:15px; resize:none; outline:none; margin-bottom:6px; line-height:1.6; }
+        textarea::placeholder { opacity:0.45; }
+        .prompt-card { background:var(--card); border-left:4px solid var(--accent); border-radius:0 14px 14px 0; padding:16px 44px 16px 16px; margin-bottom:16px; font-style:italic; font-size:14px; line-height:1.7; position:relative; color:var(--cream); }
+        .shuffle { position:absolute; right:12px; top:12px; background:none; border:none; font-size:18px; cursor:pointer; }
+        .wc { text-align:right; color:var(--sage); font-size:11px; margin-bottom:8px; }
+        .pills { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+        .pill { background:rgba(244,132,95,0.15); color:var(--accent); padding:3px 10px; border-radius:20px; font-size:11px; border:1px solid var(--accent); }
+        .back { background:none; border:none; color:var(--cream); font-size:22px; cursor:pointer; margin-bottom:14px; }
+        .row-sb { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+        .date-label { color:var(--sage); font-size:11px; }
+        .save-msg { text-align:center; color:var(--sage); font-style:italic; font-size:13px; margin-top:12px; display:none; }
+        .cycle-label { text-align:center; color:var(--sage); font-weight:600; font-size:13px; margin-bottom:8px; }
+        .breath-main-wrap { flex:1; display:flex; align-items:center; justify-content:center; }
+        .breath-big { width:210px; height:210px; border:4px solid var(--accent); border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 0 30px rgba(244,132,95,0.25); transition:transform 4s ease-in-out; }
+        .phase-txt { font-size:19px; }
+        .count-txt { font-size:46px; font-weight:600; margin-top:6px; }
+        .toggle-bar { display:flex; background:var(--card); border-radius:24px; padding:4px; margin-bottom:20px; }
+        .tog { flex:1; text-align:center; padding:8px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; transition:0.25s; color:var(--cream); }
+        .tog.active { background:var(--accent); color:white; }
+        .cal-nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+        .cal-nav button { background:none; border:none; color:white; font-size:22px; cursor:pointer; }
+        .cal-nav span { font-weight:600; font-size:15px; }
+        .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:18px; }
+        .cal-hdr { color:var(--sage); font-size:11px; text-align:center; font-weight:600; }
+        .cal-day { aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:12px; cursor:pointer; transition:0.2s; color:rgba(250,243,224,0.4); }
+        .cal-day.logged { background:var(--accent); color:white; }
+        .cal-day.today { border:2px solid var(--cream); color:var(--cream); }
+        .cal-day.sel { box-shadow:0 0 12px rgba(244,132,95,0.6); }
+        .hcard { background:var(--card); border-left:4px solid var(--accent); border-radius:14px; padding:14px; margin-bottom:10px; transition:0.2s; }
+        .hcard.hl { box-shadow:0 0 16px rgba(244,132,95,0.45); }
+        .hcard-top { display:flex; justify-content:space-between; margin-bottom:6px; }
+        .hcard-top small { color:var(--sage); font-size:12px; }
+        .hcard p { font-style:italic; font-size:12px; opacity:0.82; margin:0; }
+        .no-entry { text-align:center; color:var(--sage); font-style:italic; font-size:12px; margin:8px 0; display:none; }
+        .nav { position:fixed; bottom:20px; left:20px; right:20px; background:var(--card); height:62px; border-radius:31px; display:none; justify-content:space-around; align-items:center; box-shadow:0 8px 32px rgba(0,0,0,0.45); z-index:100; }
+        .ni { display:flex; flex-direction:column; align-items:center; color:#6a7c8a; font-size:9px; font-weight:600; padding:7px 14px; border-radius:20px; transition:0.25s; cursor:pointer; }
+        .ni.active { background:var(--accent); color:white; }
+        .ni-icon { font-size:18px; margin-bottom:2px; }
+        #ios-tip { display:none; position:fixed; bottom:100px; left:20px; right:20px; background:var(--card); border:1px solid var(--accent); border-radius:16px; padding:18px 20px; z-index:200; font-size:13px; line-height:1.7; box-shadow:0 8px 32px rgba(0,0,0,0.5); }
+        #ios-close { float:right; background:none; border:none; color:var(--sage); font-size:18px; cursor:pointer; margin-top:-4px; }
+    </style>
+</head>
+<body>
+
+<section id="s1" class="screen active">
+    <div class="brand">Refill</div>
+    <h2>Good to see you.</h2>
+    <p class="sub">Where are you in your day?</p>
+    <div class="card" onclick="selectShift('starting')"><h3>🌅 Starting my shift</h3><p>Set your intention before you walk in</p></div>
+    <div class="card" onclick="selectShift('ending')"><h3>🌙 Ending my shift</h3><p>Decompress before you head home</p></div>
+    <div style="margin-top:auto;padding-top:24px;">
+        <button class="btn-ghost" id="install-btn" onclick="installApp()" style="display:none;">📲 Add Refill to Home Screen</button>
+    </div>
+</section>
+
+<section id="s2a" class="screen">
+    <h2>Before you walk in...</h2>
+    <p class="sub">Take 10 seconds for yourself.</p>
+    <div class="breath-wrap">
+        <div class="breath-sm">
+            <div class="breath-countdown" id="breath-count-down">10</div>
+            <div class="breath-label">Breathe in… and out.</div>
+        </div>
+    </div>
+    <button class="btn-ghost" id="im-ready-btn" onclick="go('s2b')" style="display:none;">I'm ready</button>
+    <div style="height:56px;margin-top:10px;" id="ready-placeholder"></div>
+</section>
+
+<section id="s2b" class="screen">
+    <h2>What are you carrying into today?</h2>
+    <p class="sub" style="margin-bottom:20px;">Choose one or more.</p>
+    <div class="card intent-card" onclick="toggleInt(this,'💛 Compassion')"><h3>💛 Compassion</h3><p>I will be patient with others and myself</p></div>
+    <div class="card intent-card" onclick="toggleInt(this,'🔥 Focus')"><h3>🔥 Focus</h3><p>I will stay present through the hard moments</p></div>
+    <div class="card intent-card" onclick="toggleInt(this,'🛡️ Boundaries')"><h3>🛡️ Boundaries</h3><p>I will protect my energy today</p></div>
+    <button class="btn" onclick="doneIntent()">Let's go</button>
+</section>
+
+<section id="s3" class="screen">
+    <h2 id="mood-h">How are you leaving work today?</h2>
+    <div class="mood-row">
+        <div class="mood-card" onclick="pickMood(0,'😞','Exhausted')">😞<span>Exhausted</span></div>
+        <div class="mood-card" onclick="pickMood(1,'😐','Okay')">😐<span>Okay</span></div>
+        <div class="mood-card" onclick="pickMood(2,'🙂','Good')">🙂<span>Good</span></div>
+        <div class="mood-card" onclick="pickMood(3,'😊','Grateful')">😊<span>Grateful</span></div>
+        <div class="mood-card" onclick="pickMood(4,'✨','Energised')">✨<span>Energised</span></div>
+    </div>
+    <textarea id="mood-note" rows="3" placeholder="Anything on your mind?"></textarea>
+    <button class="btn" id="log-btn" onclick="logMood()">🙂 Log My Mood</button>
+</section>
+
+<section id="s4" class="screen">
+    <button class="back" onclick="go('s3')">←</button>
+    <div class="row-sb">
+        <h2 style="font-size:21px;">Today's Reflection</h2>
+        <span class="date-label" id="jdate"></span>
+    </div>
+    <div class="pills" id="jpills"></div>
+    <div class="prompt-card">
+        <div id="jprompt">Tap 🔀 to load a prompt.</div>
+        <button class="shuffle" onclick="nextPrompt()">🔀</button>
+    </div>
+    <textarea id="jtext" rows="5" placeholder="Write freely. This is just for you." oninput="wcUpdate()"></textarea>
+    <div class="wc" id="wc">0 words</div>
+    <button class="btn" onclick="saveIt()">Save Entry</button>
+    <div class="save-msg" id="smsg">Saved. You did something good for yourself today.</div>
+</section>
+
+<section id="s5" class="screen" style="background:#08111a;padding-top:36px;">
+    <div class="cycle-label" id="cycle-lbl">Tap Start when you're ready</div>
+    <div class="breath-main-wrap">
+        <div class="breath-big" id="bcircle">
+            <div class="phase-txt" id="bphase">4-7-8</div>
+            <div class="count-txt" id="bcount" style="font-size:22px;opacity:0.6;">Breathing</div>
+        </div>
+    </div>
+    <button class="btn" id="bstart" onclick="startBreath()">Start</button>
+    <button class="btn-ghost" onclick="stopBreath()">End Session</button>
+</section>
+
+<section id="s6" class="screen">
+    <h2>History</h2>
+    <div class="toggle-bar">
+        <div class="tog active" id="tw" onclick="hview('week')">This Week</div>
+        <div class="tog" id="tm" onclick="hview('month')">This Month</div>
+    </div>
+    <div class="cal-nav" id="cal-nav" style="display:none;">
+        <button onclick="chMonth(-1)">‹</button>
+        <span id="cal-title"></span>
+        <button onclick="chMonth(1)">›</button>
+    </div>
+    <div class="cal-grid" id="cgrid"></div>
+    <div class="no-entry" id="no-entry">No entry for this day.</div>
+    <div id="hlist"></div>
+</section>
+
+<nav class="nav" id="nav">
+    <div class="ni" id="nav0" onclick="navTo('s1',0)"><div class="ni-icon">🏠</div>HOME</div>
+    <div class="ni" id="nav1" onclick="navTo('s5',1)"><div class="ni-icon">💨</div>BREATHE</div>
+    <div class="ni" id="nav2" onclick="navTo('s4',2)"><div class="ni-icon">📓</div>JOURNAL</div>
+    <div class="ni" id="nav3" onclick="navTo('s6',3)"><div class="ni-icon">📊</div>HISTORY</div>
+</nav>
+
+<div id="ios-tip">
+    <button id="ios-close" onclick="document.getElementById('ios-tip').style.display='none'">✕</button>
+    <strong style="color:var(--accent);">Install Refill on iPhone</strong><br><br>
+    Tap the <strong>Share button ⬆</strong> at the bottom of Safari, then tap <strong>"Add to Home Screen"</strong>.
+</div>
+
+<script>
+let shift='ending', intents=[], mood={e:'🙂',l:'Good',i:2};
+let usedP=[], bInterval=null, bPhase=0, bCycle=1, bTimer=4;
+let hMode='week', calDt=new Date(), entries=[];
+let deferredPrompt=null;
+try{entries=JSON.parse(localStorage.getItem('refill_v3'))||[];}catch(e){}
+
+const P={
+  ExhaustedEnding:["You showed up today even when it was hard. What did that cost you — and what did it mean?","What part of today drained you the most? Name it so you can release it.","If your body could speak right now, what would it ask for?","What's one thing you can leave at the door tonight — not carry home with you?","You're tired. That means you gave something. What did you give today?"],
+  ExhaustedStarting:["What's one thing you can be gentle with yourself about today?","You're here. That already took something. What's keeping you going?","What's the smallest win you could celebrate today?","Who or what are you showing up for today?","What does 'enough' look like for you today?"],
+  OkayEnding:["Sometimes okay is enough. What kept you steady today?","What moment today felt the most human — yours or someone else's?","What did you do on autopilot today that actually took real skill?","Okay days have quiet gifts. What was yours?","What would have made today feel better — and is that something you can give yourself tomorrow?"],
+  OkayStarting:["Neutral is a valid place to start. What would shift today from okay to good?","What's one small thing you're looking forward to today?","What does a steady day look like for you?","You don't have to be inspired to be effective. What's your anchor today?","What's one thing you want to stay present for today?"],
+  GoodEnding:["Something worked today. What was it, and can you do more of it?","What interaction today left you feeling most like yourself?","What did you handle well today that you didn't even notice at the time?","Good days are worth studying. What made this one different?","Who benefited from you showing up well today?"],
+  GoodStarting:["You're walking in on a good day. What do you want to protect about that energy?","What's one thing you want to bring into today's shift intentionally?","Good energy is contagious. Who might need some of yours today?","What does it feel like to start from a good place? Remember this.","What would make today even better than good?"],
+  GratefulEnding:["Gratitude is a signal. What are you noticing that you didn't before?","Who showed up for you today — even in a small way?","What moment today would you want to bottle and keep?","What does it mean that you still have gratitude after a day like today?","What are you taking home with you tonight that isn't weight?"],
+  GratefulStarting:["You're starting from gratitude. That's rare. What's feeding it?","What are you most grateful to have walking into today?","Gratitude before a shift is armour. What are you protecting?","Who or what are you grateful for that you haven't told yet?","What would it look like to carry this gratitude through the whole shift?"],
+  EnergisedEnding:["You're running on something good right now. What lit that up?","What did you do today that reminded you why you do this work?","Energy like this is worth tracking. Where did it come from?","What's the most alive you felt today and why?","Who saw the best version of you today?"],
+  EnergisedStarting:["You're coming in energised. Use it wisely — what's your focus today?","What would it look like to make today count?","High energy is a gift. Who are you bringing it to today?","What do you want to build or start today while you have this momentum?","What does your best shift look like — and are you ready to have it?"]
+};
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const noNav=['s1','s2a','s2b'];
+  document.getElementById('nav').style.display=noNav.includes(id)?'none':'flex';
+  // Start breath countdown when entering s2a
+  if(id==='s2a') startBreathCountdown();
+}
+
+function setNavActive(idx){
+  document.querySelectorAll('.ni').forEach((n,i)=>n.classList.toggle('active',i===idx));
+}
+
+function navTo(id,idx){
+  if(bInterval){clearInterval(bInterval);bInterval=null;resetBreathUI();}
+  if(breathCdInterval){clearInterval(breathCdInterval);breathCdInterval=null;}
+  go(id);
+  setNavActive(idx);
+  if(id==='s6') renderH();
+  if(id==='s4') prepJournal(false);
+  if(id==='s5') resetBreathUI();
+}
+
+// Breath countdown for S2a
+let breathCdInterval=null;
+function startBreathCountdown(){
+  let t=10;
+  document.getElementById('breath-count-down').innerText=t;
+  document.getElementById('im-ready-btn').style.display='none';
+  document.getElementById('ready-placeholder').style.display='block';
+  if(breathCdInterval) clearInterval(breathCdInterval);
+  breathCdInterval=setInterval(()=>{
+    t--;
+    document.getElementById('breath-count-down').innerText=t;
+    if(t<=0){
+      clearInterval(breathCdInterval);breathCdInterval=null;
+      document.getElementById('breath-count-down').innerText='✓';
+      document.getElementById('im-ready-btn').style.display='block';
+      document.getElementById('ready-placeholder').style.display='none';
+    }
+  },1000);
+}
+
+function selectShift(t){
+  shift=t;
+  intents=[];
+  document.querySelectorAll('.intent-card').forEach(c=>c.classList.remove('selected'));
+  if(t==='starting'){
+    document.getElementById('mood-h').innerText="How are you walking in today?";
+    go('s2a');
+  } else {
+    document.getElementById('mood-h').innerText="How are you leaving work today?";
+    go('s3');
+    document.getElementById('nav').style.display='flex';
+    setNavActive(0);
+  }
+}
+
+function toggleInt(el,txt){
+  el.classList.toggle('selected');
+  intents.includes(txt)?intents=intents.filter(i=>i!==txt):intents.push(txt);
+}
+
+function doneIntent(){
+  go('s3');
+  document.getElementById('nav').style.display='flex';
+  setNavActive(0);
+}
+
+function pickMood(i,e,l){
+  mood={e,l,i};
+  document.querySelectorAll('.mood-card').forEach((c,ci)=>c.classList.toggle('selected',ci===i));
+  document.getElementById('log-btn').innerText=`${e} Log My Mood`;
+}
+
+function logMood(){
+  prepJournal(true);
+  navTo('s4',2);
+}
+
+function prepJournal(fresh){
+  document.getElementById('jdate').innerText=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  if(fresh){
+    document.getElementById('jtext').value='';
+    document.getElementById('mood-note').value='';
+    wcUpdate();
+    usedP=[];
+    nextPrompt();
+    const pills=document.getElementById('jpills');
+    pills.innerHTML='';
+    intents.forEach(t=>{
+      const p=document.createElement('div');p.className='pill';p.innerText=t;pills.appendChild(p);
+    });
+  } else {
+    if(document.getElementById('jprompt').innerText==='Tap 🔀 to load a prompt.') nextPrompt();
+  }
+}
+
+function nextPrompt(){
+  const key=mood.l+(shift.charAt(0).toUpperCase()+shift.slice(1));
+  const pool=P[key]||P.GoodEnding;
+  let avail=pool.filter(p=>!usedP.includes(p));
+  if(!avail.length){usedP=usedP.filter(p=>!pool.includes(p));avail=[...pool];}
+  const r=avail[Math.floor(Math.random()*avail.length)];
+  document.getElementById('jprompt').innerText=r;
+  usedP.push(r);
+}
+
+function wcUpdate(){
+  const t=document.getElementById('jtext').value.trim();
+  document.getElementById('wc').innerText=(t?t.split(/\s+/).length:0)+' words';
+}
+
+function saveIt(){
+  const entry={date:new Date().toISOString(),mood:mood.e,label:mood.l,note:document.getElementById('mood-note').value,journal:document.getElementById('jtext').value,intents:[...intents],shift};
+  entries.unshift(entry);
+  try{localStorage.setItem('refill_v3',JSON.stringify(entries));}catch(e){}
+  const msg=document.getElementById('smsg');
+  msg.style.display='block';
+  setTimeout(()=>{msg.style.display='none';navTo('s6',3);},1800);
+}
+
+function resetBreathUI(){
+  document.getElementById('bstart').style.display='block';
+  document.getElementById('bstart').innerText='Start';
+  const c=document.getElementById('bcircle');
+  c.style.opacity='1';c.style.transform='scale(1)';
+  document.getElementById('bphase').innerText='4-7-8';
+  const ct=document.getElementById('bcount');
+  ct.innerText='Breathing';ct.style.fontSize='22px';ct.style.opacity='0.6';
+  document.getElementById('cycle-lbl').innerText="Tap Start when you're ready";
+}
+
+function startBreath(){
+  document.getElementById('bstart').style.display='none';
+  const ct=document.getElementById('bcount');
+  ct.style.fontSize='46px';ct.style.opacity='1';
+  bPhase=0;bCycle=1;bTimer=4;
+  updBreath();
+  bInterval=setInterval(()=>{
+    bTimer--;
+    if(bTimer<=0){
+      bPhase++;
+      if(bPhase>2){bPhase=0;bCycle++;}
+      if(bCycle>4){
+        clearInterval(bInterval);bInterval=null;
+        document.getElementById('bcircle').style.opacity='0.2';
+        document.getElementById('cycle-lbl').innerText='Well done. You showed up for yourself.';
+        document.getElementById('bstart').style.display='block';
+        document.getElementById('bstart').innerText='Start Again';
+        return;
+      }
+      bTimer=bPhase===0?4:bPhase===1?7:8;
+    }
+    updBreath();
+  },1000);
+}
+
+function updBreath(){
+  const phases=['Inhale','Hold','Exhale'];
+  const sc=['scale(1.3)','scale(1.3)','scale(1)'];
+  document.getElementById('bcircle').style.transform=sc[bPhase];
+  document.getElementById('bphase').innerText=phases[bPhase];
+  document.getElementById('bcount').innerText=bTimer;
+  document.getElementById('cycle-lbl').innerText=`Cycle ${bCycle} of 4`;
+}
+
+function stopBreath(){
+  if(bInterval){clearInterval(bInterval);bInterval=null;}
+  resetBreathUI();
+  navTo('s3',0);
+}
+
+function hview(v){
+  hMode=v;
+  document.getElementById('tw').classList.toggle('active',v==='week');
+  document.getElementById('tm').classList.toggle('active',v==='month');
+  renderH();
+}
+
+function chMonth(d){
+  calDt=new Date(calDt.getFullYear(),calDt.getMonth()+d,1);
+  renderH();
+}
+
+function renderH(){
+  const grid=document.getElementById('cgrid'),list=document.getElementById('hlist'),noE=document.getElementById('no-entry'),calNav=document.getElementById('cal-nav');
+  grid.innerHTML='';list.innerHTML='';noE.style.display='none';
+  if(hMode==='week'){
+    calNav.style.display='none';
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>{const h=document.createElement('div');h.className='cal-hdr';h.innerText=d;grid.appendChild(h);});
+    for(let i=6;i>=0;i--){
+      const d=new Date();d.setDate(d.getDate()-i);
+      const el=document.createElement('div');el.className='cal-day';el.innerText=d.getDate();
+      if(entries.find(e=>new Date(e.date).toDateString()===d.toDateString()))el.classList.add('logged');
+      if(d.toDateString()===new Date().toDateString())el.classList.add('today');
+      el.onclick=()=>hlEntry(d,el);
+      grid.appendChild(el);
+    }
+  } else {
+    calNav.style.display='flex';
+    document.getElementById('cal-title').innerText=calDt.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    ['S','M','T','W','T','F','S'].forEach(d=>{const h=document.createElement('div');h.className='cal-hdr';h.innerText=d;grid.appendChild(h);});
+    const first=new Date(calDt.getFullYear(),calDt.getMonth(),1).getDay();
+    const total=new Date(calDt.getFullYear(),calDt.getMonth()+1,0).getDate();
+    for(let i=0;i<first;i++)grid.appendChild(document.createElement('div'));
+    for(let i=1;i<=total;i++){
+      const d=new Date(calDt.getFullYear(),calDt.getMonth(),i);
+      const el=document.createElement('div');el.className='cal-day';el.innerText=i;
+      if(d.toDateString()===new Date().toDateString())el.classList.add('today');
+      if(entries.find(e=>new Date(e.date).toDateString()===d.toDateString()))el.classList.add('logged');
+      el.onclick=()=>hlEntry(d,el);
+      grid.appendChild(el);
+    }
+  }
+  if(!entries.length){
+    list.innerHTML='<p style="text-align:center;opacity:0.5;font-style:italic;margin-top:16px;">Your journey of mindfulness starts here.</p>';
+  } else {
+    entries.forEach((e,idx)=>{
+      const d=new Date(e.date);
+      const c=document.createElement('div');c.className='hcard';c.id=`hc${idx}`;
+      c.innerHTML=`<div class="hcard-top"><small>${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</small><span>${e.mood}</span></div><p>"${e.journal?e.journal.substring(0,80)+(e.journal.length>80?'...':''):'No journal entry.'}"</p>`;
+      list.appendChild(c);
+    });
+  }
+}
+
+function hlEntry(date,dayEl){
+  document.querySelectorAll('.cal-day').forEach(d=>d.classList.remove('sel'));
+  dayEl.classList.add('sel');
+  document.querySelectorAll('.hcard').forEach(c=>c.classList.remove('hl'));
+  const noE=document.getElementById('no-entry');
+  const idx=entries.findIndex(e=>new Date(e.date).toDateString()===date.toDateString());
+  if(idx>=0){noE.style.display='none';const card=document.getElementById(`hc${idx}`);if(card){card.classList.add('hl');card.scrollIntoView({behavior:'smooth',block:'nearest'});}}
+  else noE.style.display='block';
+}
+
+window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('install-btn').style.display='block';});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;});
+window.addEventListener('load',()=>{
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone=window.matchMedia('(display-mode: standalone)').matches;
+  if(isIOS&&!standalone)document.getElementById('install-btn').style.display='block';
+});
+function installApp(){
+  const standalone=window.matchMedia('(display-mode: standalone)').matches;
+  if(standalone)return;
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;});}
+  else document.getElementById('ios-tip').style.display='block';
+}
+
+pickMood(2,'🙂','Good');
+renderH();
+</script>
+</body>
+</html>
